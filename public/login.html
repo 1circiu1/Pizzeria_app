@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Staff login</title>
+<link rel="icon" href="/logo.svg">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main class="wrap" style="max-width:400px;padding-top:10vh">
+  <form class="card stack" id="form">
+    <div class="row"><img class="logo" src="/logo.svg" alt="" style="width:40px;height:40px"><h1 style="margin:0">Staff login</h1></div>
+    <p class="muted small" style="margin:0">Customers don't need an account. They order by scanning the QR code on their table.</p>
+    <label class="field"><span>Username</span><input name="username" autocomplete="username" required autofocus></label>
+    <label class="field"><span>Password</span><input name="password" type="password" autocomplete="current-password" required></label>
+    <div id="err" class="error hidden" role="alert"></div>
+    <button class="btn-primary btn-block" type="submit">Log in</button>
+  </form>
+</main>
+<script>
+const next = new URLSearchParams(location.search).get('next');
+const dest = next === '/kitchen' || next === '/admin' ? next : '/admin';
+fetch('/api/admin/me').then((r) => { if (r.ok) location.replace(dest); });
+document.getElementById('form').onsubmit = async (e) => {
+  e.preventDefault();
+  const f = new FormData(e.target), err = document.getElementById('err');
+  err.classList.add('hidden');
+  const r = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username: f.get('username'), password: f.get('password') }) });
+  const data = await r.json();
+  if (!r.ok) { err.textContent = data.error; err.classList.remove('hidden'); return; }
+  location.replace(data.mustChange ? '/admin#settings' : dest);
+};
+</script>
+</body>
+</html>

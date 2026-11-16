@@ -1,0 +1,464 @@
+{
+  "settings": {
+    "restaurantName": "Pizzeria Patrick",
+    "baseName": "Classic base",
+    "baseDescription": "Dough, tomato sauce and mozzarella",
+    "basePrice": 10,
+    "currency": "lei",
+    "publicBaseUrl": ""
+  },
+  "ingredients": [
+    {
+      "id": "48c97e29dcc3",
+      "name": "Pepperoni",
+      "price": 5,
+      "category": "Meat",
+      "available": true
+    },
+    {
+      "id": "53aeac08b49d",
+      "name": "Ham",
+      "price": 5,
+      "category": "Meat",
+      "available": true
+    },
+    {
+      "id": "b019209120dc",
+      "name": "Salami",
+      "price": 5,
+      "category": "Meat",
+      "available": true
+    },
+    {
+      "id": "59075f9af1ea",
+      "name": "Bacon",
+      "price": 6,
+      "category": "Meat",
+      "available": true
+    },
+    {
+      "id": "2bf9ab726f77",
+      "name": "Chicken",
+      "price": 6,
+      "category": "Meat",
+      "available": true
+    },
+    {
+      "id": "9ac490182edc",
+      "name": "Onions",
+      "price": 3,
+      "category": "Vegetables",
+      "available": true
+    },
+    {
+      "id": "e6febc58d681",
+      "name": "Mushrooms",
+      "price": 3,
+      "category": "Vegetables",
+      "available": true
+    },
+    {
+      "id": "4ad48eb29c09",
+      "name": "Bell peppers",
+      "price": 3,
+      "category": "Vegetables",
+      "available": true
+    },
+    {
+      "id": "4860de9360fd",
+      "name": "Olives",
+      "price": 3,
+      "category": "Vegetables",
+      "available": true
+    },
+    {
+      "id": "61b5d73f313b",
+      "name": "Corn",
+      "price": 3,
+      "category": "Vegetables",
+      "available": true
+    },
+    {
+      "id": "22d2ae2bb9aa",
+      "name": "Cherry tomatoes",
+      "price": 3,
+      "category": "Vegetables",
+      "available": true
+    },
+    {
+      "id": "3d68087aacd1",
+      "name": "Jalapeños",
+      "price": 3,
+      "category": "Vegetables",
+      "available": true
+    },
+    {
+      "id": "f6e613c9d52d",
+      "name": "Pineapple",
+      "price": 3,
+      "category": "Vegetables",
+      "available": true
+    },
+    {
+      "id": "530f74a5f336",
+      "name": "Extra mozzarella",
+      "price": 4,
+      "category": "Cheese",
+      "available": true
+    },
+    {
+      "id": "5c5856b4214f",
+      "name": "Gorgonzola",
+      "price": 5,
+      "category": "Cheese",
+      "available": true
+    },
+    {
+      "id": "de989748f858",
+      "name": "Parmesan",
+      "price": 4,
+      "category": "Cheese",
+      "available": true
+    },
+    {
+      "id": "e9bfd0825c4e",
+      "name": "Egg",
+      "price": 2,
+      "category": "Extras",
+      "available": true
+    },
+    {
+      "id": "3c772189da62",
+      "name": "Fresh basil",
+      "price": 2,
+      "category": "Extras",
+      "available": true
+    },
+    {
+      "id": "c74980f09196",
+      "name": "Chili oil",
+      "price": 2,
+      "category": "Extras",
+      "available": true
+    }
+  ],
+  "tables": [
+    {
+      "id": 1,
+      "name": "Table 1",
+      "token": "48c792f25975d386"
+    },
+    {
+      "id": 2,
+      "name": "Table 2",
+      "token": "21b4525b520d5016"
+    },
+    {
+      "id": 3,
+      "name": "Table 3",
+      "token": "5038e146e4ddeb44"
+    },
+    {
+      "id": 4,
+      "name": "Table 4",
+      "token": "e15c631648b5eceb"
+    },
+    {
+      "id": 5,
+      "name": "Table 5",
+      "token": "5665d3f66205e430"
+    },
+    {
+      "id": 6,
+      "name": "Table 6",
+      "token": "647b3d3fe782b3ac"
+    }
+  ],
+  "orders": [
+    {
+      "id": 1,
+      "key": "fa52104fec682545ebb206c6",
+      "tableId": 3,
+      "tableName": "Table 3",
+      "pizzas": [
+        {
+          "qty": 2,
+          "extras": [
+            {
+              "name": "Pepperoni",
+              "price": 5
+            },
+            {
+              "name": "Onions",
+              "price": 3
+            }
+          ],
+          "unitPrice": 18,
+          "lineTotal": 36,
+          "note": "well done"
+        },
+        {
+          "qty": 1,
+          "extras": [],
+          "unitPrice": 10,
+          "lineTotal": 10,
+          "note": ""
+        }
+      ],
+      "note": "no rush",
+      "total": 46,
+      "status": "served",
+      "createdAt": "2026-11-16T09:38:02.025Z",
+      "updatedAt": "2026-11-16T09:41:37.560Z"
+    },
+    {
+      "id": 2,
+      "key": "5aa7ba5b5417aaab758f1087",
+      "tableId": 1,
+      "tableName": "Table 1",
+      "pizzas": [
+        {
+          "qty": 1,
+          "extras": [
+            {
+              "name": "Pepperoni",
+              "price": 5
+            },
+            {
+              "name": "Onions",
+              "price": 3
+            }
+          ],
+          "unitPrice": 18,
+          "lineTotal": 18,
+          "note": ""
+        }
+      ],
+      "note": "",
+      "total": 18,
+      "status": "served",
+      "createdAt": "2026-11-16T09:38:23.198Z",
+      "updatedAt": "2026-11-16T09:41:38.324Z"
+    },
+    {
+      "id": 3,
+      "key": "c8f2b9761786e44089cfa8ee",
+      "tableId": 5,
+      "tableName": "Table 5",
+      "pizzas": [
+        {
+          "qty": 1,
+          "extras": [
+            {
+              "name": "Mushrooms",
+              "price": 3
+            },
+            {
+              "name": "Ham",
+              "price": 5
+            },
+            {
+              "name": "Extra mozzarella",
+              "price": 4
+            }
+          ],
+          "unitPrice": 22,
+          "lineTotal": 22,
+          "note": "no basil please"
+        }
+      ],
+      "note": "Allergy: nuts",
+      "total": 22,
+      "status": "served",
+      "createdAt": "2026-11-16T09:39:01.733Z",
+      "updatedAt": "2026-11-16T09:41:38.828Z"
+    },
+    {
+      "id": 4,
+      "key": "d6fe0fd08365256ae5813851",
+      "tableId": 1,
+      "tableName": "Table 1",
+      "pizzas": [
+        {
+          "qty": 1,
+          "extras": [
+            {
+              "name": "Bacon",
+              "price": 6
+            },
+            {
+              "name": "Mushrooms",
+              "price": 3
+            },
+            {
+              "name": "Olives",
+              "price": 3
+            },
+            {
+              "name": "Cherry tomatoes",
+              "price": 3
+            },
+            {
+              "name": "Pineapple",
+              "price": 3
+            },
+            {
+              "name": "Extra mozzarella",
+              "price": 4
+            },
+            {
+              "name": "Fresh basil",
+              "price": 2
+            }
+          ],
+          "unitPrice": 34,
+          "lineTotal": 34,
+          "note": ""
+        }
+      ],
+      "note": "",
+      "total": 34,
+      "status": "served",
+      "createdAt": "2026-11-16T09:40:38.202Z",
+      "updatedAt": "2026-11-16T09:41:39.533Z"
+    },
+    {
+      "id": 5,
+      "key": "da480e51e330ff9474a5fb85",
+      "tableId": 1,
+      "tableName": "Table 1",
+      "pizzas": [
+        {
+          "qty": 1,
+          "extras": [
+            {
+              "name": "Salami",
+              "price": 5
+            },
+            {
+              "name": "Bacon",
+              "price": 6
+            },
+            {
+              "name": "Olives",
+              "price": 3
+            }
+          ],
+          "unitPrice": 24,
+          "lineTotal": 24,
+          "note": "8 slices"
+        }
+      ],
+      "note": "",
+      "total": 24,
+      "status": "served",
+      "createdAt": "2026-11-16T10:10:49.115Z",
+      "updatedAt": "2026-11-16T10:11:08.704Z"
+    },
+    {
+      "id": 6,
+      "key": "5bd17cb1da9732b4cc71a7ab",
+      "tableId": 1,
+      "tableName": "Table 1",
+      "pizzas": [
+        {
+          "qty": 1,
+          "extras": [
+            {
+              "name": "Pepperoni",
+              "price": 5
+            },
+            {
+              "name": "Ham",
+              "price": 5
+            },
+            {
+              "name": "Salami",
+              "price": 5
+            },
+            {
+              "name": "Bacon",
+              "price": 6
+            },
+            {
+              "name": "Chicken",
+              "price": 6
+            },
+            {
+              "name": "Onions",
+              "price": 3
+            },
+            {
+              "name": "Mushrooms",
+              "price": 3
+            },
+            {
+              "name": "Bell peppers",
+              "price": 3
+            },
+            {
+              "name": "Olives",
+              "price": 3
+            },
+            {
+              "name": "Corn",
+              "price": 3
+            },
+            {
+              "name": "Cherry tomatoes",
+              "price": 3
+            },
+            {
+              "name": "Jalapeños",
+              "price": 3
+            },
+            {
+              "name": "Pineapple",
+              "price": 3
+            },
+            {
+              "name": "Extra mozzarella",
+              "price": 4
+            },
+            {
+              "name": "Gorgonzola",
+              "price": 5
+            },
+            {
+              "name": "Parmesan",
+              "price": 4
+            },
+            {
+              "name": "Egg",
+              "price": 2
+            },
+            {
+              "name": "Fresh basil",
+              "price": 2
+            },
+            {
+              "name": "Chili oil",
+              "price": 2
+            }
+          ],
+          "unitPrice": 80,
+          "lineTotal": 80,
+          "note": ""
+        }
+      ],
+      "note": "",
+      "total": 80,
+      "status": "served",
+      "createdAt": "2026-11-16T10:11:27.398Z",
+      "updatedAt": "2026-11-16T10:11:33.594Z"
+    }
+  ],
+  "nextOrderId": 7,
+  "admin": {
+    "username": "admin",
+    "salt": "7bd1156bb906c1c9c6c21d5f615f756f",
+    "hash": "2760b1451e2d1821d73c50d8ae8ee5e956ab6d5560fb8bf7f5e5e29aebed66b02a439cb27f71e0aba189fb635b60741b131af7531c50628b307571bbbc2426cb",
+    "mustChange": true
+  },
+  "deviceKey": "1a0f36f1c7efb57d2da703d7"
+}

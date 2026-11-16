@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kitchen display</title>
+<link rel="icon" href="/logo.svg">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><img class="logo" src="/logo.svg" alt="">Kitchen</div>
+  <span class="badge new" id="cntNew">0 new</span>
+  <span class="badge preparing" id="cntPrep">0 in oven</span>
+  <span class="badge ready" id="cntReady">0 ready</span>
+  <div class="spacer"></div>
+  <span class="small muted" id="conn">Connecting…</span>
+  <button class="btn-sm" id="soundBtn">🔔 Enable sound</button>
+  <a class="btn btn-sm" href="/admin">Admin</a>
+</header>
+<main class="wrap wide">
+  <div class="tickets" id="tickets"></div>
+  <p class="muted" id="empty" style="text-align:center;padding:48px 0">No open orders. New orders appear here instantly.</p>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const orders = new Map();
+let audio = null;
+
+$('soundBtn').onclick = () => {
+  audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+  audio.resume(); beep();
+  $('soundBtn').textContent = '🔔 Sound on';
+};
+function beep() {
+  if (!audio) return;
+  [0, 0.25].forEach((t) => {
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.frequency.value = 880; o.connect(g); g.connect(audio.destination);
+    g.gain.setValueAtTime(0.25, audio.currentTime + t);
+    g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + t + 0.2);
+    o.start(audio.currentTime + t); o.stop(audio.currentTime + t + 0.2);
+  });
+}
+
+const NEXT = { new: ['preparing', 'Start'], preparing: ['ready', 'Ready'], ready: ['served', 'Served'] };
+const LABEL = { new: 'New', preparing: 'In the oven', ready: 'Ready', served: 'Served', cancelled: 'Cancelled' };
+const ago = (iso) => { const m = Math.floor((Date.now() - new Date(iso)) / 60000); return m < 1 ? 'just now' : `${m} min ago`; };
+
+async function setStatus(id, status) {
+  const r = await fetch(`/api/admin/orders/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status }) });
+  if (r.status === 401) location.href = '/login?next=/kitchen';
+}
+
+function render(flashId) {
+  const list = [...orders.values()].filter((o) => ['new', 'preparing', 'ready'].includes(o.status)).sort((a, b) => a.id - b.id);
+  $('empty').classList.toggle('hidden', list.length > 0);
+  $('cntNew').textContent = `${list.filter((o) => o.status === 'new').length} new`;
+  $('cntPrep').textContent = `${list.filter((o) => o.status === 'preparing').length} in oven`;
+  $('cntReady').textContent = `${list.filter((o) => o.status === 'ready').length} ready`;
+  $('tickets').replaceChildren(...list.map((o) => {
+    const card = el('article', { className: `card ticket ${o.status}${o.id === flashId ? ' flash' : ''}` });
+    card.append(el('div', { className: 'row between' },
+      el('h2', { style: 'margin:0', textContent: `${o.tableName}` }),
+      el('span', { className: `badge ${o.status}`, textContent: LABEL[o.status] })));
+    card.append(el('div', { className: 'small muted', style: 'margin-bottom:8px' }, `#${o.id} · `, el('span', { className: 'ago', title: o.createdAt, textContent: ago(o.createdAt) })));
+    for (const p of o.pizzas) {
+      const pz = el('div', { className: 'pz' }, el('span', { className: 'qty', textContent: `${p.qty}× ` }), 'Base');
+      pz.append(el('div', { className: 'extras', textContent: p.extras.length ? '+ ' + p.extras.map((e) => e.name).join(', ') : 'no extras' }));
+      if (p.note) pz.append(el('div', { className: 'note', textContent: p.note }));
+      card.append(pz);
+    }
+    if (o.note) card.append(el('div', { className: 'note', textContent: `Order note: ${o.note}` }));
+    const actions = el('div', { className: 'row', style: 'margin-top:12px' });
+    if (NEXT[o.status]) {
+      const b = el('button', { className: 'btn-primary', style: 'flex:1', textContent: NEXT[o.status][1] });
+      b.onclick = () => setStatus(o.id, NEXT[o.status][0]);
+      actions.append(b);
+    }
+    const cancel = el('button', { className: 'btn-sm btn-ghost btn-danger', textContent: 'Cancel' });
+    cancel.onclick = () => confirm(`Cancel order #${o.id} for ${o.tableName}?`) && setStatus(o.id, 'cancelled');
+    actions.append(cancel);
+    card.append(actions);
+    return card;
+  }));
+}
+setInterval(() => document.querySelectorAll('.ago').forEach((s) => (s.textContent = ago(s.title))), 30000);
+
+async function loadAll() {
+  const r = await fetch('/api/admin/orders?scope=active');
+  if (r.status === 401) return (location.href = '/login?next=/kitchen');
+  orders.clear();
+  for (const o of await r.json()) orders.set(o.id, o);
+  render();
+}
+
+function connect() {
+  const es = new EventSource('/api/admin/stream');
+  es.onopen = () => { $('conn').textContent = '● Live'; loadAll(); };
+  es.onerror = () => { $('conn').textContent = 'Reconnecting…'; };
+  es.addEventListener('order-new', (ev) => { const o = JSON.parse(ev.data); orders.set(o.id, o); render(o.id); beep(); });
+  es.addEventListener('order-update', (ev) => { const o = JSON.parse(ev.data); orders.set(o.id, o); render(); });
+}
+connect();
+</script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+# App data: passwords, device key, QR tokens, orders (recreated on first run)
+data/
+
+# Dependencies (none today, but in case you add some)
+node_modules/
+
+# Secrets / local config
+.env
+.env.*
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS / editor clutter
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

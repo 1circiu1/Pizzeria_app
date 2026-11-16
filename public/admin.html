@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pizzeria admin</title>
+<link rel="icon" href="/logo.svg">
+<link rel="stylesheet" href="/style.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><img class="logo" src="/logo.svg" alt="">Admin</div>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="orders">Orders</button>
+    <button role="tab" data-tab="menu">Menu & prices</button>
+    <button role="tab" data-tab="tables">Tables & QR</button>
+    <button role="tab" data-tab="settings">Settings</button>
+  </nav>
+  <div class="spacer"></div>
+  <a class="btn btn-sm btn-primary" href="/kitchen">Open kitchen display</a>
+  <button class="btn-sm" id="logoutBtn">Log out</button>
+</header>
+
+<main class="wrap wide stack">
+  <div id="mustChange" class="notice hidden">You're still using the default password. Change it in Settings before going live.</div>
+  <div id="toast" class="notice hidden" role="status"></div>
+
+  <!-- ORDERS -->
+  <section id="tab-orders" class="stack" role="tabpanel">
+    <div class="stats">
+      <div class="card stat"><div class="small muted">Orders today</div><div class="v num" id="sOrders">–</div></div>
+      <div class="card stat"><div class="small muted">Pizzas today</div><div class="v num" id="sPizzas">–</div></div>
+      <div class="card stat"><div class="small muted">Revenue today</div><div class="v num" id="sRevenue">–</div></div>
+      <div class="card stat"><div class="small muted">Top toppings today</div><div class="small" id="sTop">–</div></div>
+    </div>
+    <div class="card">
+      <div class="row between"><h2>Recent orders</h2><button class="btn-sm" id="refreshOrders">Refresh</button></div>
+      <div class="table-scroll">
+        <table class="list"><thead><tr><th>#</th><th>Time</th><th>Table</th><th>Pizzas</th><th>Total</th><th>Status</th></tr></thead>
+        <tbody id="ordersBody"></tbody></table>
+      </div>
+    </div>
+  </section>
+
+  <!-- MENU -->
+  <section id="tab-menu" class="stack hidden" role="tabpanel">
+    <form class="card stack" id="baseForm">
+      <h2>Base pizza</h2>
+      <div class="row" style="align-items:flex-end">
+        <label class="field" style="flex:2;min-width:180px"><span>Name</span><input name="baseName" required></label>
+        <label class="field" style="flex:3;min-width:220px"><span>What's included</span><input name="baseDescription"></label>
+        <label class="field" style="flex:1;min-width:100px"><span>Price</span><input name="basePrice" type="number" min="0" step="0.5" required></label>
+        <label class="field" style="flex:1;min-width:80px"><span>Currency</span><input name="currency" required></label>
+        <button class="btn-primary" type="submit">Save</button>
+      </div>
+    </form>
+    <div class="card">
+      <h2>Toppings</h2>
+      <p class="muted small" style="margin-top:0">Turn off "Available" to hide a topping when you run out of it. Changes save as soon as you leave a field.</p>
+      <div class="table-scroll">
+        <table class="list"><thead><tr><th>Name</th><th>Category</th><th style="width:110px">Price</th><th>Available</th><th></th></tr></thead>
+        <tbody id="ingBody"></tbody></table>
+      </div>
+      <form class="row" id="addIng" style="margin-top:12px;align-items:flex-end">
+        <label class="field" style="flex:2;min-width:150px"><span>New topping</span><input name="name" required placeholder="e.g. Tuna"></label>
+        <label class="field" style="flex:1;min-width:120px"><span>Category</span><input name="category" list="cats" placeholder="Meat"></label>
+        <label class="field" style="flex:1;min-width:90px"><span>Price</span><input name="price" type="number" min="0" step="0.5" required></label>
+        <button type="submit">Add topping</button>
+      </form>
+      <datalist id="cats"></datalist>
+    </div>
+  </section>
+
+  <!-- TABLES -->
+  <section id="tab-tables" class="stack hidden" role="tabpanel">
+    <div class="card stack no-print">
+      <div class="row between">
+        <div>
+          <h2>Table QR codes</h2>
+          <p class="muted small" style="margin:0">QR codes point to <code class="key" id="qrBase"></code>. Phones must be on the same Wi-Fi. You can change this address in Settings.</p>
+        </div>
+        <div class="row">
+          <form class="row" id="addTable"><input name="name" placeholder="Table name (optional)" style="width:200px"><button type="submit">Add table</button></form>
+          <button class="btn-primary" onclick="window.print()">Print QR codes</button>
+        </div>
+      </div>
+      <div id="qrLibMissing" class="notice hidden">The QR library could not load (no internet?). The links below still work and you can turn them into QR codes with any generator.</div>
+    </div>
+    <div class="qr-grid" id="qrGrid"></div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="tab-settings" class="stack hidden" role="tabpanel">
+    <form class="card stack" id="generalForm" style="max-width:640px">
+      <h2>General</h2>
+      <label class="field"><span>Restaurant name</span><input name="restaurantName" required></label>
+      <label class="field"><span>Public address for QR codes (leave empty to auto-detect your LAN IP)</span><input name="publicBaseUrl" placeholder="http://192.168.1.50:3000"></label>
+      <div><button class="btn-primary" type="submit">Save</button></div>
+    </form>
+    <form class="card stack" id="pwForm" style="max-width:640px">
+      <h2>Change admin password</h2>
+      <label class="field"><span>Current password</span><input name="current" type="password" autocomplete="current-password" required></label>
+      <label class="field"><span>New password (min. 8 characters)</span><input name="next" type="password" autocomplete="new-password" minlength="8" required></label>
+      <div><button class="btn-primary" type="submit">Change password</button></div>
+    </form>
+    <div class="card stack" style="max-width:640px">
+      <h2>IoT kitchen device</h2>
+      <p class="muted small" style="margin:0">A small device in the kitchen (ESP32 with a buzzer and LED) polls this address and beeps when a new order arrives. See <code>device/kitchen_buzzer.ino</code>.</p>
+      <div class="small">Endpoint: <code class="key" id="devUrl"></code></div>
+      <div class="small">Device key: <code class="key" id="devKey"></code></div>
+      <div><button id="rotateKey">Generate new device key</button></div>
+    </div>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+let currency = 'lei';
+const fmt = (n) => `${Number(n).toFixed(Number(n) % 1 ? 2 : 0)} ${currency}`;
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, { ...opts, headers: { 'Content-Type': 'application/json' }, body: opts.body && JSON.stringify(opts.body) });
+  if (r.status === 401) { location.href = '/login?next=/admin'; throw new Error('Logged out'); }
+  const data = await r.json();
+  if (!r.ok) { toast(data.error, true); throw new Error(data.error); }
+  return data;
+}
+let toastTimer;
+function toast(msg, isErr) {
+  const t = $('toast'); t.textContent = msg; t.className = isErr ? 'error' : 'notice';
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.add('hidden'), 3000);
+}
+
+// ----- tabs -----
+const loaders = { orders: loadOrders, menu: loadMenu, tables: loadTables, settings: loadSettings };
+function showTab(name) {
+  if (!loaders[name]) name = 'orders';
+  document.querySelectorAll('[role=tab]').forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === name));
+  document.querySelectorAll('[role=tabpanel]').forEach((s) => s.classList.toggle('hidden', s.id !== `tab-${name}`));
+  history.replaceState(null, '', `#${name}`);
+  loaders[name]();
+}
+document.querySelectorAll('[role=tab]').forEach((b) => (b.onclick = () => showTab(b.dataset.tab)));
+window.addEventListener('hashchange', () => showTab(location.hash.slice(1)));
+$('logoutBtn').onclick = async () => { await fetch('/api/logout', { method: 'POST' }); location.href = '/login'; };
+
+// ----- orders -----
+async function loadOrders() {
+  const [stats, orders] = await Promise.all([api('/api/admin/stats'), api('/api/admin/orders?scope=all')]);
+  $('sOrders').textContent = stats.ordersToday;
+  $('sPizzas').textContent = stats.pizzasToday;
+  $('sRevenue').textContent = fmt(stats.revenueToday);
+  $('sTop').textContent = stats.topExtras.length ? stats.topExtras.map((x) => `${x.name} (${x.count})`).join(', ') : 'No orders yet';
+  $('ordersBody').replaceChildren(...orders.slice(0, 100).map((o) => el('tr', {},
+    el('td', { className: 'num', textContent: o.id }),
+    el('td', { className: 'num', textContent: new Date(o.createdAt).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' }) }),
+    el('td', { textContent: o.tableName }),
+    el('td', { className: 'small', textContent: o.pizzas.map((p) => `${p.qty}× ${p.extras.map((e) => e.name).join(', ') || 'plain'}`).join(' · ') }),
+    el('td', { className: 'num', textContent: fmt(o.total) }),
+    el('td', {}, el('span', { className: `badge ${o.status}`, textContent: o.status })))));
+  if (!orders.length) $('ordersBody').append(el('tr', {}, el('td', { colSpan: 6, className: 'muted', textContent: 'No orders yet.' })));
+}
+$('refreshOrders').onclick = loadOrders;
+
+// ----- menu -----
+async function loadMenu() {
+  const { settings, ingredients } = await api('/api/admin/menu');
+  currency = settings.currency;
+  const f = $('baseForm');
+  for (const k of ['baseName', 'baseDescription', 'basePrice', 'currency']) f.elements[k].value = settings[k];
+  $('cats').replaceChildren(...[...new Set(ingredients.map((i) => i.category))].map((c) => el('option', { value: c })));
+  $('ingBody').replaceChildren(...ingredients.map(ingRow));
+}
+function ingRow(i) {
+  const save = (patch) => api(`/api/admin/ingredients/${i.id}`, { method: 'PUT', body: patch }).then((n) => { Object.assign(i, n); toast(`Saved ${n.name}`); });
+  const name = el('input', { value: i.name, ariaLabel: 'Name' });
+  name.onchange = () => save({ name: name.value });
+  const cat = el('input', { value: i.category, ariaLabel: 'Category' }); cat.setAttribute('list', 'cats');
+  cat.onchange = () => save({ category: cat.value });
+  const price = el('input', { type: 'number', min: 0, step: 0.5, value: i.price, ariaLabel: 'Price' });
+  price.onchange = () => save({ price: price.value });
+  const avail = el('input', { type: 'checkbox', checked: i.available, ariaLabel: 'Available', style: 'width:22px;min-height:22px' });
+  avail.onchange = () => save({ available: avail.checked });
+  const del = el('button', { className: 'btn-sm btn-ghost btn-danger', textContent: 'Delete' });
+  del.onclick = async () => { if (confirm(`Delete ${i.name}?`)) { await api(`/api/admin/ingredients/${i.id}`, { method: 'DELETE' }); loadMenu(); } };
+  return el('tr', {}, el('td', {}, name), el('td', {}, cat), el('td', {}, price), el('td', {}, avail), el('td', {}, del));
+}
+$('baseForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  await api('/api/admin/settings', { method: 'PUT', body: Object.fromEntries(f) });
+  toast('Base pizza saved'); loadMenu();
+};
+$('addIng').onsubmit = async (e) => {
+  e.preventDefault();
+  await api('/api/admin/ingredients', { method: 'POST', body: Object.fromEntries(new FormData(e.target)) });
+  e.target.reset(); loadMenu();
+};
+
+// ----- tables -----
+async function loadTables() {
+  const { tables, baseUrl } = await api('/api/admin/tables');
+  $('qrBase').textContent = baseUrl;
+  $('qrLibMissing').classList.toggle('hidden', !!window.QRCode);
+  $('qrGrid').replaceChildren(...tables.map((t) => {
+    const link = `${baseUrl}/order?table=${t.id}&t=${t.token}`;
+    const qr = el('div', { className: 'qr' });
+    if (window.QRCode) new QRCode(qr, { text: link, width: 320, height: 320, correctLevel: QRCode.CorrectLevel.M });
+    const name = el('input', { value: t.name, ariaLabel: 'Table name', style: 'text-align:center;font-weight:700' });
+    name.onchange = () => api(`/api/admin/tables/${t.id}`, { method: 'PUT', body: { name: name.value } }).then(() => toast('Saved'));
+    const rotate = el('button', { className: 'btn-sm', textContent: 'New code', title: 'Makes the old QR code stop working' });
+    rotate.onclick = async () => { if (confirm(`Generate a new QR for ${t.name}? The printed one will stop working.`)) { await api(`/api/admin/tables/${t.id}/rotate`, { method: 'POST' }); loadTables(); } };
+    const del = el('button', { className: 'btn-sm btn-ghost btn-danger', textContent: 'Delete' });
+    del.onclick = async () => { if (confirm(`Delete ${t.name}?`)) { await api(`/api/admin/tables/${t.id}`, { method: 'DELETE' }); loadTables(); } };
+    return el('div', { className: 'card qr-card' }, name, qr,
+      el('div', { className: 'small muted', textContent: 'Scan to order' }),
+      el('div', { className: 'row no-print', style: 'justify-content:center;margin-top:8px' },
+        el('a', { className: 'btn btn-sm', href: link, target: '_blank', textContent: 'Open' }), rotate, del));
+  }));
+}
+$('addTable').onsubmit = async (e) => {
+  e.preventDefault();
+  await api('/api/admin/tables', { method: 'POST', body: Object.fromEntries(new FormData(e.target)) });
+  e.target.reset(); loadTables();
+};
+
+// ----- settings -----
+async function loadSettings() {
+  const [{ settings }, dev] = await Promise.all([api('/api/admin/menu'), api('/api/admin/device')]);
+  $('generalForm').elements.restaurantName.value = settings.restaurantName;
+  $('generalForm').elements.publicBaseUrl.value = settings.publicBaseUrl;
+  $('devUrl').textContent = dev.summaryUrl;
+  $('devKey').textContent = dev.deviceKey;
+}
+$('generalForm').onsubmit = async (e) => {
+  e.preventDefault();
+  await api('/api/admin/settings', { method: 'PUT', body: Object.fromEntries(new FormData(e.target)) });
+  toast('Settings saved');
+};
+$('pwForm').onsubmit = async (e) => {
+  e.preventDefault();
+  await api('/api/admin/password', { method: 'POST', body: Object.fromEntries(new FormData(e.target)) });
+  e.target.reset(); $('mustChange').classList.add('hidden'); toast('Password changed');
+};
+$('rotateKey').onclick = async () => {
+  if (!confirm('Generate a new device key? You will need to re-flash the kitchen device.')) return;
+  const { deviceKey } = await api('/api/admin/device/rotate', { method: 'POST' });
+  $('devKey').textContent = deviceKey;
+};
+
+// ----- boot -----
+api('/api/admin/me').then((me) => { if (me.mustChange) $('mustChange').classList.remove('hidden'); });
+api('/api/admin/menu').then(({ settings }) => { currency = settings.currency; showTab(location.hash.slice(1)); });
+</script>
+</body>
+</html>
