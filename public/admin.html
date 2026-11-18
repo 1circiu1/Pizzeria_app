@@ -32,10 +32,16 @@
       <div class="card stat"><div class="small muted">Orders today</div><div class="v num" id="sOrders">–</div></div>
       <div class="card stat"><div class="small muted">Pizzas today</div><div class="v num" id="sPizzas">–</div></div>
       <div class="card stat"><div class="small muted">Revenue today</div><div class="v num" id="sRevenue">–</div></div>
-      <div class="card stat"><div class="small muted">Top toppings today</div><div class="small" id="sTop">–</div></div>
+      <div class="card stat"><div class="small muted">Popular today</div><div class="small" id="sTop">–</div><div class="small muted" id="sTopExtras"></div></div>
     </div>
     <div class="card">
-      <div class="row between"><h2>Recent orders</h2><button class="btn-sm" id="refreshOrders">Refresh</button></div>
+      <div class="row between">
+        <h2>Recent orders</h2>
+        <div class="row">
+          <button class="btn-sm" id="refreshOrders">Refresh</button>
+          <button class="btn-sm btn-danger" id="resetOrders">Reset orders</button>
+        </div>
+      </div>
       <div class="table-scroll">
         <table class="list"><thead><tr><th>#</th><th>Time</th><th>Table</th><th>Pizzas</th><th>Total</th><th>Status</th></tr></thead>
         <tbody id="ordersBody"></tbody></table>
@@ -45,8 +51,61 @@
 
   <!-- MENU -->
   <section id="tab-menu" class="stack hidden" role="tabpanel">
+    <div class="card">
+      <h2>Pizza menu</h2>
+      <p class="muted small" style="margin-top:0">Price is for the smallest size. Each size adds its own amount (see Sizes). Photos are PNG files in <code>public/img/</code>. Each pizza already points to a file named after it (e.g. <code>/img/margherita.png</code>), so you just copy the PNG there with that name.</p>
+      <div class="table-scroll">
+        <table class="list"><thead><tr><th>Name</th><th>Ingredients</th><th style="width:100px">Price</th><th>Photo</th><th>Available</th><th></th></tr></thead>
+        <tbody id="pizzaBody"></tbody></table>
+      </div>
+      <form class="row" id="addPizza" style="margin-top:12px;align-items:flex-end">
+        <label class="field" style="flex:2;min-width:150px"><span>New pizza</span><input name="name" required placeholder="e.g. Tonno"></label>
+        <label class="field" style="flex:3;min-width:200px"><span>Ingredients</span><input name="description" placeholder="Tomato sauce, mozzarella, tuna, onions"></label>
+        <label class="field" style="flex:1;min-width:90px"><span>Price</span><input name="price" type="number" min="0" step="0.5" required></label>
+        <button type="submit">Add pizza</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2>Beverages</h2>
+      <p class="muted small" style="margin-top:0">Photos go in <code>public/img/drinks/</code>. If a drink has a <b>joke pop-up</b>, customers can't order it and see the joke instead (that's the matcha 🐄). Leave the field empty to make a drink orderable.</p>
+      <div class="table-scroll">
+        <table class="list"><thead><tr><th>Name</th><th>Category</th><th style="width:90px">Price</th><th>Photo</th><th>Joke pop-up</th><th>Available</th><th></th></tr></thead>
+        <tbody id="drinkBody"></tbody></table>
+      </div>
+      <form class="row" id="addDrink" style="margin-top:12px;align-items:flex-end">
+        <label class="field" style="flex:2;min-width:150px"><span>New drink</span><input name="name" required placeholder="e.g. Fanta"></label>
+        <label class="field" style="flex:1;min-width:130px"><span>Category</span><input name="category" list="drinkCats" placeholder="Cold drinks"></label>
+        <label class="field" style="flex:1;min-width:90px"><span>Price</span><input name="price" type="number" min="0" step="0.5" required></label>
+        <button type="submit">Add drink</button>
+      </form>
+      <datalist id="drinkCats"></datalist>
+    </div>
+
+    <div class="row" style="align-items:stretch">
+      <div class="card" style="flex:1;min-width:300px">
+        <h2>Sizes</h2>
+        <p class="muted small" style="margin-top:0">Extra cost added to a menu pizza's price for each size.</p>
+        <table class="list"><thead><tr><th>Size</th><th style="width:120px">Extra cost</th><th></th></tr></thead>
+        <tbody id="sizeBody"></tbody></table>
+        <form class="row" id="addSize" style="margin-top:12px;align-items:flex-end">
+          <label class="field" style="flex:1;min-width:90px"><span>New size</span><input name="label" required placeholder='30"'></label>
+          <label class="field" style="flex:1;min-width:90px"><span>Extra cost</span><input name="extra" type="number" min="0" step="0.5" required></label>
+          <button type="submit">Add size</button>
+        </form>
+      </div>
+      <form class="card stack" id="familyForm" style="flex:1;min-width:300px">
+        <h2>Family deal</h2>
+        <p class="muted small" style="margin:0">Customers pick 2 pizzas and get a third one free. They pay only for the 2 pizzas.</p>
+        <label class="row" style="gap:8px"><input type="checkbox" name="enabled" style="width:22px;min-height:22px"> Show the family deal on the menu</label>
+        <label class="field"><span>Size of the 2 paid pizzas</span><select name="normalSizeId"></select></label>
+        <label class="field"><span>Size of the free pizza</span><select name="freeSizeId"></select></label>
+        <div><button class="btn-primary" type="submit">Save family deal</button></div>
+      </form>
+    </div>
+
     <form class="card stack" id="baseForm">
-      <h2>Base pizza</h2>
+      <h2>"Your choice" base pizza</h2>
       <div class="row" style="align-items:flex-end">
         <label class="field" style="flex:2;min-width:180px"><span>Name</span><input name="baseName" required></label>
         <label class="field" style="flex:3;min-width:220px"><span>What's included</span><input name="baseDescription"></label>
@@ -152,41 +211,96 @@ async function loadOrders() {
   $('sOrders').textContent = stats.ordersToday;
   $('sPizzas').textContent = stats.pizzasToday;
   $('sRevenue').textContent = fmt(stats.revenueToday);
-  $('sTop').textContent = stats.topExtras.length ? stats.topExtras.map((x) => `${x.name} (${x.count})`).join(', ') : 'No orders yet';
+  const list = (xs) => xs.map((x) => `${x.name} (${x.count})`).join(', ');
+  $('sTop').textContent = stats.topPizzas.length ? list(stats.topPizzas) : 'No orders yet';
+  $('sTopExtras').textContent = stats.topExtras.length ? `Toppings: ${list(stats.topExtras)}` : '';
   $('ordersBody').replaceChildren(...orders.slice(0, 100).map((o) => el('tr', {},
     el('td', { className: 'num', textContent: o.id }),
     el('td', { className: 'num', textContent: new Date(o.createdAt).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' }) }),
     el('td', { textContent: o.tableName }),
-    el('td', { className: 'small', textContent: o.pizzas.map((p) => `${p.qty}× ${p.extras.map((e) => e.name).join(', ') || 'plain'}`).join(' · ') }),
+    el('td', { className: 'small', textContent: o.items.map((it) => `${it.qty}× ${it.title}${it.lines.length ? ' (' + it.lines.join(', ') + ')' : ''}`).join(' · ') }),
     el('td', { className: 'num', textContent: fmt(o.total) }),
     el('td', {}, el('span', { className: `badge ${o.status}`, textContent: o.status })))));
   if (!orders.length) $('ordersBody').append(el('tr', {}, el('td', { colSpan: 6, className: 'muted', textContent: 'No orders yet.' })));
 }
 $('refreshOrders').onclick = loadOrders;
+$('resetOrders').onclick = async () => {
+  const orders = await api('/api/admin/orders?scope=all');
+  const open = orders.filter((o) => ['new', 'preparing', 'ready'].includes(o.status)).length;
+  if (!orders.length) return toast('There are no orders to reset.');
+  const msg = `Delete all ${orders.length} orders? This cannot be undone.` +
+    (open ? `\n\n${open} of them are still open in the kitchen and will disappear too.` : '') +
+    '\n\nOrder numbers will start again from #1.';
+  if (!confirm(msg)) return;
+  const { deleted } = await api('/api/admin/orders', { method: 'DELETE' });
+  toast(`Deleted ${deleted} orders`);
+  loadOrders();
+};
 
 // ----- menu -----
 async function loadMenu() {
-  const { settings, ingredients } = await api('/api/admin/menu');
+  const { settings, ingredients, pizzas, sizes, family, drinks } = await api('/api/admin/menu');
+  $('drinkCats').replaceChildren(...[...new Set(drinks.map((d) => d.category))].map((c) => el('option', { value: c })));
+  $('drinkBody').replaceChildren(...drinks.map((d) => editRow('drinks', d, [
+    { key: 'name' }, { key: 'category', list: 'drinkCats' }, { key: 'price', type: 'number' },
+    { key: 'image', placeholder: '/img/drinks/….png' }, { key: 'joke', placeholder: '(none)' }, { key: 'available', type: 'checkbox' }])));
   currency = settings.currency;
   const f = $('baseForm');
   for (const k of ['baseName', 'baseDescription', 'basePrice', 'currency']) f.elements[k].value = settings[k];
   $('cats').replaceChildren(...[...new Set(ingredients.map((i) => i.category))].map((c) => el('option', { value: c })));
-  $('ingBody').replaceChildren(...ingredients.map(ingRow));
+  $('ingBody').replaceChildren(...ingredients.map((i) => editRow('ingredients', i, [
+    { key: 'name' }, { key: 'category', list: 'cats' }, { key: 'price', type: 'number' }, { key: 'available', type: 'checkbox' }])));
+  $('pizzaBody').replaceChildren(...pizzas.map((p) => editRow('pizzas', p, [
+    { key: 'name' }, { key: 'description' }, { key: 'price', type: 'number' },
+    { key: 'image', placeholder: '/img/….png' }, { key: 'available', type: 'checkbox' }])));
+  $('sizeBody').replaceChildren(...sizes.map((s) => editRow('sizes', s, [{ key: 'label' }, { key: 'extra', type: 'number' }])));
+  const ff = $('familyForm').elements;
+  ff.enabled.checked = family.enabled;
+  for (const k of ['normalSizeId', 'freeSizeId']) {
+    ff[k].replaceChildren(...sizes.map((s) => el('option', { value: s.id, textContent: `${s.label} (+${fmt(s.extra)})` })));
+    ff[k].value = family[k];
+  }
 }
-function ingRow(i) {
-  const save = (patch) => api(`/api/admin/ingredients/${i.id}`, { method: 'PUT', body: patch }).then((n) => { Object.assign(i, n); toast(`Saved ${n.name}`); });
-  const name = el('input', { value: i.name, ariaLabel: 'Name' });
-  name.onchange = () => save({ name: name.value });
-  const cat = el('input', { value: i.category, ariaLabel: 'Category' }); cat.setAttribute('list', 'cats');
-  cat.onchange = () => save({ category: cat.value });
-  const price = el('input', { type: 'number', min: 0, step: 0.5, value: i.price, ariaLabel: 'Price' });
-  price.onchange = () => save({ price: price.value });
-  const avail = el('input', { type: 'checkbox', checked: i.available, ariaLabel: 'Available', style: 'width:22px;min-height:22px' });
-  avail.onchange = () => save({ available: avail.checked });
+// One editable table row. Each field saves as soon as it changes.
+function editRow(route, item, fields) {
+  const label = () => item.name || item.label;
+  const save = (patch) => api(`/api/admin/${route}/${item.id}`, { method: 'PUT', body: patch })
+    .then((n) => { Object.assign(item, n); toast(`Saved ${label()}`); });
+  const cells = fields.map((f) => {
+    const input = f.type === 'checkbox'
+      ? el('input', { type: 'checkbox', checked: item[f.key], style: 'width:22px;min-height:22px' })
+      : el('input', { value: item[f.key] ?? '', type: f.type || 'text', placeholder: f.placeholder || '' });
+    if (f.type === 'number') Object.assign(input, { min: 0, step: 0.5 });
+    if (f.list) input.setAttribute('list', f.list);
+    input.setAttribute('aria-label', f.key);
+    input.onchange = () => save({ [f.key]: f.type === 'checkbox' ? input.checked : input.value }).catch(() => loadMenu());
+    return el('td', {}, input);
+  });
   const del = el('button', { className: 'btn-sm btn-ghost btn-danger', textContent: 'Delete' });
-  del.onclick = async () => { if (confirm(`Delete ${i.name}?`)) { await api(`/api/admin/ingredients/${i.id}`, { method: 'DELETE' }); loadMenu(); } };
-  return el('tr', {}, el('td', {}, name), el('td', {}, cat), el('td', {}, price), el('td', {}, avail), el('td', {}, del));
+  del.onclick = async () => { if (confirm(`Delete ${label()}?`)) { await api(`/api/admin/${route}/${item.id}`, { method: 'DELETE' }); loadMenu(); } };
+  return el('tr', {}, ...cells, el('td', {}, del));
 }
+$('addPizza').onsubmit = async (e) => {
+  e.preventDefault();
+  await api('/api/admin/pizzas', { method: 'POST', body: Object.fromEntries(new FormData(e.target)) });
+  e.target.reset(); loadMenu();
+};
+$('addDrink').onsubmit = async (e) => {
+  e.preventDefault();
+  await api('/api/admin/drinks', { method: 'POST', body: Object.fromEntries(new FormData(e.target)) });
+  e.target.reset(); loadMenu();
+};
+$('addSize').onsubmit = async (e) => {
+  e.preventDefault();
+  await api('/api/admin/sizes', { method: 'POST', body: Object.fromEntries(new FormData(e.target)) });
+  e.target.reset(); loadMenu();
+};
+$('familyForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const f = e.target.elements;
+  await api('/api/admin/family', { method: 'PUT', body: { enabled: f.enabled.checked, normalSizeId: f.normalSizeId.value, freeSizeId: f.freeSizeId.value } });
+  toast('Family deal saved');
+};
 $('baseForm').onsubmit = async (e) => {
   e.preventDefault();
   const f = new FormData(e.target);

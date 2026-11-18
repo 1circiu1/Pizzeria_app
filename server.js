@@ -45,6 +45,57 @@ function lanAddress() {
 }
 
 // ---------- storage (JSON file, atomic writes) ----------
+// Pizza photos are PNG files in public/img, named after the pizza: "Patrick's Pizza" -> /img/patricks-pizza.png
+const photoPath = (name) => '/img/' + name.toLowerCase().normalize('NFD').replace(/[̀-ͯ']/g, '')
+  .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.png';
+
+function menuDefaults() {
+  const size = (label, extra) => ({ id: rid(4), label, extra });
+  const sizes = [size('18"', 0), size('22"', 8), size('26"', 16)];
+  const pz = (name, description, price, image) => ({ id: rid(6), name, description, price, image: image || photoPath(name), available: true });
+  return {
+    sizes,
+    menuPizzas: [
+      pz("Patrick's Pizza", 'Prosciutto, spicy salami, jalapeños, mozzarella, parmesan', 30, '/img/patrick.png'),
+      pz('Margherita', 'Tomato sauce, mozzarella, fresh basil', 18, '/img/margherita.png'),
+      pz('Diavolo', 'Tomato sauce, mozzarella, spicy salami, chili', 24, '/img/diavolo.png'),
+      pz('Quattro Formaggi', 'Mozzarella, gorgonzola, parmesan, emmental', 26, '/img/quatro_formagi.png'),
+      pz('Capricciosa', 'Tomato sauce, mozzarella, ham, mushrooms, artichokes, olives', 25, '/img/Capricciosa.png'),
+      pz('Prosciutto e Funghi', 'Tomato sauce, mozzarella, ham, mushrooms', 24, '/img/prsciuto_e_funghi.png'),
+      pz('Vegetariana', 'Tomato sauce, mozzarella, peppers, mushrooms, onions, olives, corn', 23, '/img/veggie.png'),
+      pz('Hawaii', 'Tomato sauce, mozzarella, ham, pineapple', 24, '/img/hawaii.png'),
+    ],
+    // Family deal: 2 pizzas in the "normal" size + 1 pizza in the "free" size at no cost
+    family: { enabled: true, normalSizeId: sizes[1].id, freeSizeId: sizes[0].id },
+    drinks: drinkDefaults(),
+  };
+}
+
+// A drink with a "joke" can't be ordered: the customer gets the joke as a pop-up instead.
+function drinkDefaults() {
+  const d = (category, name, price, joke = '') => ({
+    id: rid(6), category, name, price, joke, available: true,
+    image: photoPath(name).replace('/img/', '/img/drinks/'),
+  });
+  return [
+    d('Coffee', 'Espresso', 9),
+    d('Coffee', 'Latte', 14),
+    d('Coffee', 'Latte macchiato', 15),
+    d('Coffee', 'Matcha', 16, "We don't serve herbivores. 🐄🌿"),
+    d('Cold drinks', 'Water', 8),
+    d('Cold drinks', 'Cola', 10),
+    d('Cold drinks', 'Cola Zero', 10),
+    d('Cold drinks', 'Sprite', 10),
+    d('Lemonades', 'Classic lemonade', 16),
+    d('Lemonades', 'Passion fruit & raspberry lemonade', 18),
+    d('Lemonades', 'Charcoal lemonade', 18),
+    d('Lemonades', 'Mint & lime lemonade', 17),
+    d('Lemonades', 'Strawberry lemonade', 17),
+    d('Beers', 'Peroni 0.33', 13),
+    d('Beers', 'Peroni 0.33 Zero', 13),
+  ];
+}
+
 function defaultDb() {
   const initialPassword = process.env.ADMIN_PASSWORD || 'pizza123';
   const ing = (name, price, category) => ({ id: rid(6), name, price, category, available: true });
@@ -66,6 +117,7 @@ function defaultDb() {
       ing('Extra mozzarella', 4, 'Cheese'), ing('Gorgonzola', 5, 'Cheese'), ing('Parmesan', 4, 'Cheese'),
       ing('Egg', 2, 'Extras'), ing('Fresh basil', 2, 'Extras'), ing('Chili oil', 2, 'Extras'),
     ],
+    ...menuDefaults(),
     tables: Array.from({ length: 6 }, (_, i) => ({ id: i + 1, name: `Table ${i + 1}`, token: rid(8) })),
     orders: [],
     nextOrderId: 1,
@@ -79,6 +131,7 @@ function loadDb() {
   fs.mkdirSync(DATA_DIR, { recursive: true });
   if (fs.existsSync(DATA_FILE)) {
     db = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
+    migrateDb();
   } else {
     db = defaultDb();
     saveDb();
@@ -86,6 +139,33 @@ function loadDb() {
     console.log(`  Admin login: ${db.admin.username} / ${process.env.ADMIN_PASSWORD ? '(from ADMIN_PASSWORD)' : 'pizza123'}  — change it in Admin > Settings\n`);
   }
 }
+// Upgrade a db.json created by an older version of the app
+function migrateDb() {
+  let changed = false;
+  if (!db.sizes || !db.menuPizzas || !db.family) {
+    const d = menuDefaults();
+    db.sizes ||= d.sizes;
+    db.menuPizzas ||= d.menuPizzas;
+    db.family ||= { enabled: true, normalSizeId: db.sizes[1]?.id || db.sizes[0]?.id, freeSizeId: db.sizes[0]?.id };
+    changed = true;
+  }
+  for (const p of db.menuPizzas) {
+    if (!p.image) { p.image = photoPath(p.name); changed = true; }
+  }
+  if (!db.drinks) { db.drinks = drinkDefaults(); changed = true; }
+  for (const o of db.orders) {
+    if (o.items) continue;
+    o.items = (o.pizzas || []).map((p) => ({
+      kind: 'custom', qty: p.qty, title: 'Your choice',
+      lines: [p.extras.length ? '+ ' + p.extras.map((e) => e.name).join(', ') : 'no extras'],
+      names: ['Your choice'], extras: p.extras, unitPrice: p.unitPrice, lineTotal: p.lineTotal, note: p.note,
+    }));
+    delete o.pizzas;
+    changed = true;
+  }
+  if (changed) saveDb();
+}
+
 let saveTimer = null;
 function saveDb() {
   clearTimeout(saveTimer);
@@ -142,7 +222,12 @@ function findTable(id, token) {
   return t && token && safeEqual(t.token, token) ? t : null;
 }
 function publicOrder(o) {
-  return { id: o.id, tableName: o.tableName, status: o.status, total: o.total, pizzas: o.pizzas, note: o.note, createdAt: o.createdAt, updatedAt: o.updatedAt };
+  return { id: o.id, tableName: o.tableName, status: o.status, total: o.total, items: o.items, note: o.note, createdAt: o.createdAt, updatedAt: o.updatedAt };
+}
+const sizeById = (id) => db.sizes.find((s) => s.id === id);
+function familyPayload() {
+  const normal = sizeById(db.family.normalSizeId), free = sizeById(db.family.freeSizeId);
+  return db.family.enabled && normal && free ? { normalSize: normal, freeSize: free } : null;
 }
 function menuPayload() {
   const s = db.settings;
@@ -150,41 +235,85 @@ function menuPayload() {
     restaurantName: s.restaurantName, baseName: s.baseName, baseDescription: s.baseDescription,
     basePrice: s.basePrice, currency: s.currency,
     ingredients: db.ingredients.filter((i) => i.available).map(({ id, name, price, category }) => ({ id, name, price, category })),
+    pizzas: db.menuPizzas.filter((p) => p.available).map(({ id, name, description, price, image }) => ({ id, name, description, price, image })),
+    sizes: db.sizes,
+    family: familyPayload(),
+    drinks: db.drinks.filter((d) => d.available).map(({ id, name, category, price, image, joke }) => ({ id, name, category, price, image, joke })),
+  };
+}
+
+const STALE = 'Something you picked is no longer available. Please refresh the menu.';
+function buildItem(p, ingById, pizzaById) {
+  const qty = Math.trunc(Number(p.qty));
+  if (!(qty >= 1 && qty <= 10)) throw httpError(400, 'Quantity must be between 1 and 10.');
+  const note = cleanText(p.note, 200);
+  const pick = (id) => pizzaById.get(id) || (() => { throw httpError(409, STALE); })();
+
+  if (p.kind === 'menu') {
+    const pizza = pick(p.pizzaId), size = sizeById(p.sizeId);
+    if (!size) throw httpError(409, STALE);
+    const unitPrice = money(pizza.price + size.extra);
+    return { kind: 'menu', qty, title: `${pizza.name} ${size.label}`, lines: [], names: [pizza.name], unitPrice, lineTotal: money(unitPrice * qty), note };
+  }
+
+  if (p.kind === 'drink') {
+    const drink = db.drinks.find((d) => d.id === p.drinkId && d.available);
+    if (!drink) throw httpError(409, STALE);
+    if (drink.joke) throw httpError(409, drink.joke);
+    const unitPrice = money(drink.price);
+    return { kind: 'drink', qty, title: drink.name, lines: [], names: [], drinks: [drink.name], unitPrice, lineTotal: money(unitPrice * qty), note };
+  }
+
+  if (p.kind === 'family') {
+    const fam = familyPayload();
+    if (!fam) throw httpError(409, 'The family deal is not available right now.');
+    if (!Array.isArray(p.pizzaIds) || p.pizzaIds.length !== 3) throw httpError(400, 'The family deal needs 3 pizzas.');
+    const [a, b, free] = p.pizzaIds.map(pick);
+    const unitPrice = money(a.price + b.price + 2 * fam.normalSize.extra);
+    return {
+      kind: 'family', qty, title: 'Family deal',
+      lines: [`${a.name} ${fam.normalSize.label}`, `${b.name} ${fam.normalSize.label}`, `${free.name} ${fam.freeSize.label} (free)`],
+      names: [a.name, b.name, free.name], unitPrice, lineTotal: money(unitPrice * qty), note,
+    };
+  }
+
+  // "Your choice": base + toppings
+  const ids = [...new Set(Array.isArray(p.extras) ? p.extras : [])];
+  if (ids.length > 25) throw httpError(400, 'Too many extras on one pizza.');
+  const extras = ids.map((id) => {
+    const ing = ingById.get(id);
+    if (!ing) throw httpError(409, STALE);
+    return { name: ing.name, price: money(ing.price) };
+  });
+  const unitPrice = money(db.settings.basePrice + extras.reduce((s, e) => s + e.price, 0));
+  return {
+    kind: 'custom', qty, title: 'Your choice',
+    lines: [extras.length ? '+ ' + extras.map((e) => e.name).join(', ') : 'no extras'],
+    names: ['Your choice'], extras, unitPrice, lineTotal: money(unitPrice * qty), note,
   };
 }
 
 function createOrder(table, body) {
-  if (!Array.isArray(body.pizzas) || body.pizzas.length === 0) throw httpError(400, 'Your order is empty.');
-  if (body.pizzas.length > 20) throw httpError(400, 'Too many pizzas in one order (max 20).');
+  const raw = body.items || body.pizzas;
+  if (!Array.isArray(raw) || raw.length === 0) throw httpError(400, 'Your order is empty.');
+  if (raw.length > 20) throw httpError(400, 'Too many items in one order (max 20).');
 
   const now = Date.now();
   const recent = (tableOrderTimes.get(table.id) || []).filter((t) => now - t < 10 * 60 * 1000);
   if (recent.length >= 8) throw httpError(429, 'Too many orders from this table. Please ask the staff.');
 
-  const byId = new Map(db.ingredients.filter((i) => i.available).map((i) => [i.id, i]));
-  const base = money(db.settings.basePrice);
-  const pizzas = body.pizzas.map((p) => {
-    const qty = Math.trunc(Number(p.qty));
-    if (!(qty >= 1 && qty <= 10)) throw httpError(400, 'Quantity must be between 1 and 10.');
-    const ids = [...new Set(Array.isArray(p.extras) ? p.extras : [])];
-    if (ids.length > 25) throw httpError(400, 'Too many extras on one pizza.');
-    const extras = ids.map((id) => {
-      const ing = byId.get(id);
-      if (!ing) throw httpError(409, 'An ingredient you picked is no longer available. Please refresh the menu.');
-      return { name: ing.name, price: money(ing.price) };
-    });
-    const unitPrice = money(base + extras.reduce((s, e) => s + e.price, 0));
-    return { qty, extras, unitPrice, lineTotal: money(unitPrice * qty), note: cleanText(p.note, 200) };
-  });
+  const ingById = new Map(db.ingredients.filter((i) => i.available).map((i) => [i.id, i]));
+  const pizzaById = new Map(db.menuPizzas.filter((p) => p.available).map((p) => [p.id, p]));
+  const items = raw.map((p) => buildItem(p || {}, ingById, pizzaById));
 
   const order = {
     id: db.nextOrderId++,
     key: rid(12), // lets the customer follow their own order
     tableId: table.id,
     tableName: table.name,
-    pizzas,
+    items,
     note: cleanText(body.note, 300),
-    total: money(pizzas.reduce((s, p) => s + p.lineTotal, 0)),
+    total: money(items.reduce((s, p) => s + p.lineTotal, 0)),
     status: 'new',
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
@@ -257,6 +386,11 @@ async function handleApi(req, res, url) {
     if (!table) throw httpError(404, 'Unknown table. Please scan the QR code on your table again.');
     const order = createOrder(table, body);
     return sendJson(res, 201, { id: order.id, key: order.key, order: publicOrder(order) });
+  }
+  if ((match = p.match(/^\/api\/orders\/(\d+)$/)) && m === 'GET') {
+    const order = db.orders.find((o) => o.id === Number(match[1]));
+    if (!order || !safeEqual(order.key, url.searchParams.get('key') || '')) throw httpError(404, 'Order not found');
+    return sendJson(res, 200, publicOrder(order));
   }
   if ((match = p.match(/^\/api\/orders\/(\d+)\/stream$/)) && m === 'GET') {
     const order = db.orders.find((o) => o.id === Number(match[1]));
@@ -340,19 +474,74 @@ async function handleApi(req, res, url) {
   if (p === '/api/admin/stats' && m === 'GET') {
     const today = new Date().toDateString();
     const todays = db.orders.filter((o) => new Date(o.createdAt).toDateString() === today && o.status !== 'cancelled');
-    const counts = {};
-    for (const o of todays) for (const pz of o.pizzas) for (const e of pz.extras) counts[e.name] = (counts[e.name] || 0) + pz.qty;
+    const extras = {}, pizzas = {};
+    let pizzaCount = 0;
+    for (const o of todays) for (const it of o.items) {
+      for (const n of it.names) { pizzas[n] = (pizzas[n] || 0) + it.qty; pizzaCount += it.qty; }
+      for (const e of it.extras || []) extras[e.name] = (extras[e.name] || 0) + it.qty;
+    }
+    const top = (obj) => Object.entries(obj).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([name, count]) => ({ name, count }));
     return sendJson(res, 200, {
       ordersToday: todays.length,
-      pizzasToday: todays.reduce((s, o) => s + o.pizzas.reduce((a, pz) => a + pz.qty, 0), 0),
+      pizzasToday: pizzaCount,
       revenueToday: money(todays.reduce((s, o) => s + o.total, 0)),
-      topExtras: Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([name, count]) => ({ name, count })),
+      topPizzas: top(pizzas),
+      topExtras: top(extras),
     });
+  }
+  if (p === '/api/admin/orders' && m === 'DELETE') {
+    const deleted = db.orders.length;
+    db.orders = [];
+    db.nextOrderId = 1;
+    tableOrderTimes.clear();
+    for (const set of orderClients.values()) for (const c of set) c.end();
+    orderClients.clear();
+    for (const c of kitchenClients) sseSend(c, 'orders-reset', {});
+    saveDb();
+    return sendJson(res, 200, { deleted });
   }
 
   // menu
   if (p === '/api/admin/menu' && m === 'GET') {
-    return sendJson(res, 200, { settings: db.settings, ingredients: db.ingredients });
+    return sendJson(res, 200, { settings: db.settings, ingredients: db.ingredients, pizzas: db.menuPizzas, sizes: db.sizes, family: db.family, drinks: db.drinks });
+  }
+  if (p === '/api/admin/family' && m === 'PUT') {
+    const b = await readBody(req);
+    if (b.enabled !== undefined) db.family.enabled = !!b.enabled;
+    for (const k of ['normalSizeId', 'freeSizeId']) {
+      if (b[k] === undefined) continue;
+      if (!sizeById(b[k])) throw httpError(400, 'Unknown size');
+      db.family[k] = b[k];
+    }
+    saveDb();
+    return sendJson(res, 200, db.family);
+  }
+  // menu pizzas & sizes: same create / update / delete shape
+  for (const [route, list, validate] of [['pizzas', 'menuPizzas', validatePizza], ['sizes', 'sizes', validateSize], ['drinks', 'drinks', validateDrink]]) {
+    if (p === `/api/admin/${route}` && m === 'POST') {
+      const item = validate({ id: rid(6), available: true }, await readBody(req));
+      db[list].push(item);
+      saveDb();
+      return sendJson(res, 201, item);
+    }
+    const mm = p.match(new RegExp(`^/api/admin/${route}/([a-f0-9]+)$`));
+    if (!mm) continue;
+    const idx = db[list].findIndex((x) => x.id === mm[1]);
+    if (idx < 0) throw httpError(404, 'Not found');
+    if (m === 'PUT') {
+      db[list][idx] = validate(db[list][idx], await readBody(req));
+      saveDb();
+      return sendJson(res, 200, db[list][idx]);
+    }
+    if (m === 'DELETE') {
+      if (list === 'sizes') {
+        if (db.sizes.length === 1) throw httpError(400, 'You need at least one size.');
+        if ([db.family.normalSizeId, db.family.freeSizeId].includes(mm[1])) throw httpError(400, 'This size is used by the family deal. Change the family deal first.');
+      }
+      db[list].splice(idx, 1);
+      saveDb();
+      return sendJson(res, 200, { ok: true });
+    }
   }
   if (p === '/api/admin/settings' && m === 'PUT') {
     const b = await readBody(req);
@@ -463,6 +652,48 @@ function validateIngredient(target, b) {
   }
   if (b.category !== undefined || !out.category) out.category = cleanText(b.category, 30) || 'Extras';
   if (b.available !== undefined) out.available = !!b.available;
+  return out;
+}
+
+function validatePizza(target, b) {
+  const out = { ...target };
+  if (b.name !== undefined || !out.name) {
+    out.name = cleanText(b.name, 40);
+    if (!out.name) throw httpError(400, 'Name is required');
+  }
+  if (b.description !== undefined || out.description === undefined) out.description = cleanText(b.description, 160);
+  if (b.price !== undefined || out.price === undefined) {
+    const v = Number(b.price);
+    if (!(v >= 0 && v <= 1000)) throw httpError(400, 'Invalid price');
+    out.price = money(v);
+  }
+  if (b.image !== undefined || out.image === undefined) {
+    const img = cleanText(b.image, 300);
+    if (img && !/^(\/|https?:\/\/)/.test(img)) throw httpError(400, 'Photo must be a path like /img/margherita.png or a web address');
+    out.image = img || (target.image === undefined ? photoPath(out.name) : '');
+  }
+  if (b.available !== undefined) out.available = !!b.available;
+  return out;
+}
+function validateDrink(target, b) {
+  const out = validatePizza({ ...target, description: '' }, { ...b, description: undefined });
+  delete out.description;
+  if (!target.image && !b.image) out.image = photoPath(out.name).replace('/img/', '/img/drinks/');
+  if (b.category !== undefined || !out.category) out.category = cleanText(b.category, 30) || 'Drinks';
+  if (b.joke !== undefined || out.joke === undefined) out.joke = cleanText(b.joke, 160);
+  return out;
+}
+function validateSize(target, b) {
+  const out = { id: target.id, label: target.label, extra: target.extra };
+  if (b.label !== undefined || !out.label) {
+    out.label = cleanText(b.label, 16);
+    if (!out.label) throw httpError(400, 'Size label is required');
+  }
+  if (b.extra !== undefined || out.extra === undefined) {
+    const v = Number(b.extra ?? 0);
+    if (!(v >= 0 && v <= 1000)) throw httpError(400, 'Invalid size price');
+    out.extra = money(v);
+  }
   return out;
 }
 

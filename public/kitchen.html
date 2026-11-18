@@ -65,10 +65,10 @@ function render(flashId) {
       el('h2', { style: 'margin:0', textContent: `${o.tableName}` }),
       el('span', { className: `badge ${o.status}`, textContent: LABEL[o.status] })));
     card.append(el('div', { className: 'small muted', style: 'margin-bottom:8px' }, `#${o.id} · `, el('span', { className: 'ago', title: o.createdAt, textContent: ago(o.createdAt) })));
-    for (const p of o.pizzas) {
-      const pz = el('div', { className: 'pz' }, el('span', { className: 'qty', textContent: `${p.qty}× ` }), 'Base');
-      pz.append(el('div', { className: 'extras', textContent: p.extras.length ? '+ ' + p.extras.map((e) => e.name).join(', ') : 'no extras' }));
-      if (p.note) pz.append(el('div', { className: 'note', textContent: p.note }));
+    for (const it of o.items) {
+      const pz = el('div', { className: 'pz' }, el('span', { className: 'qty', textContent: `${it.qty}× ` }), el('strong', { textContent: (it.kind === 'drink' ? '🥤 ' : '') + it.title }));
+      for (const line of it.lines) pz.append(el('div', { className: 'extras', textContent: line }));
+      if (it.note) pz.append(el('div', { className: 'note', textContent: it.note }));
       card.append(pz);
     }
     if (o.note) card.append(el('div', { className: 'note', textContent: `Order note: ${o.note}` }));
@@ -101,6 +101,7 @@ function connect() {
   es.onerror = () => { $('conn').textContent = 'Reconnecting…'; };
   es.addEventListener('order-new', (ev) => { const o = JSON.parse(ev.data); orders.set(o.id, o); render(o.id); beep(); });
   es.addEventListener('order-update', (ev) => { const o = JSON.parse(ev.data); orders.set(o.id, o); render(); });
+  es.addEventListener('orders-reset', () => { orders.clear(); render(); });
 }
 connect();
 </script>

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Build your pizza</title>
+<title>Menu</title>
 <link rel="icon" href="/logo.svg">
 <link rel="stylesheet" href="/style.css">
 </head>
@@ -17,7 +17,13 @@
 <main class="wrap stack" id="app">
   <div id="loadError" class="error hidden" role="alert"></div>
 
-  <!-- Order tracker (after sending) -->
+  <!-- Small strip for an order already sent from this phone -->
+  <button id="activeBanner" class="active-banner hidden" type="button">
+    <span>Order #<span id="banId"></span>: <strong id="banStatus"></strong></span>
+    <span class="small">View</span>
+  </button>
+
+  <!-- Order tracker -->
   <section id="tracker" class="card hidden" aria-live="polite">
     <h2>Order #<span id="trkId"></span> sent to the kitchen</h2>
     <div class="steps" id="trkSteps">
@@ -27,45 +33,76 @@
     <div id="trkItems" class="small"></div>
     <div class="row between" style="margin-top:12px">
       <strong>Total <span class="num" id="trkTotal"></span></strong>
-      <button class="btn-sm" id="newOrderBtn">Order more</button>
+      <button class="btn-sm" id="backBtn">Back to menu</button>
     </div>
   </section>
 
-  <!-- Builder -->
-  <section id="builder" class="stack hidden">
-    <div class="card">
-      <div class="row between">
+  <!-- Menu -->
+  <section id="menuView" class="stack hidden">
+    <nav class="menu-tabs" role="tablist" aria-label="Menu">
+      <button role="tab" data-tab="custom">Your choice</button>
+      <button role="tab" data-tab="pizzas">Pizzas</button>
+      <button role="tab" data-tab="family" id="familyTabBtn">Family deal</button>
+      <button role="tab" data-tab="drinks">Beverages</button>
+    </nav>
+
+    <!-- YOUR CHOICE -->
+    <div id="panel-custom" class="stack" role="tabpanel">
+      <div class="card">
+        <div class="row between">
+          <div>
+            <h1 id="baseName">Classic base</h1>
+            <p class="muted" style="margin:0" id="baseDesc"></p>
+          </div>
+          <div class="num" style="font-weight:700;font-size:1.2rem" id="basePrice"></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Add your toppings</h2>
+        <p class="muted small" style="margin-top:0">Tap to add or remove. Prices are per topping.</p>
+        <div id="extras" class="stack"></div>
+      </div>
+      <div class="card stack">
+        <label class="field"><span>Note for this pizza (optional)</span>
+          <input id="pizzaNote" maxlength="200" placeholder="e.g. well done, cut in 8 slices">
+        </label>
+        <div class="row between">
+          <div class="stepper" role="group" aria-label="Quantity">
+            <button type="button" id="qtyMinus" aria-label="Fewer">−</button>
+            <output id="qty">1</output>
+            <button type="button" id="qtyPlus" aria-label="More">+</button>
+          </div>
+          <button class="btn-primary" id="addBtn">Add to order · <span class="num" id="pizzaPrice"></span></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PIZZAS -->
+    <div id="panel-pizzas" class="hidden" role="tabpanel">
+      <div class="pizza-grid" id="pizzaGrid"></div>
+    </div>
+
+    <!-- FAMILY -->
+    <div id="panel-family" class="hidden" role="tabpanel">
+      <div class="card stack">
         <div>
-          <h1 id="baseName">Classic base</h1>
-          <p class="muted" style="margin:0" id="baseDesc"></p>
+          <h1>Family deal</h1>
+          <p class="muted" style="margin:0" id="famDesc"></p>
         </div>
-        <div class="num" style="font-weight:700;font-size:1.2rem" id="basePrice"></div>
+        <label class="field"><span id="famL1"></span><select id="fam1"></select></label>
+        <label class="field"><span id="famL2"></span><select id="fam2"></select></label>
+        <label class="field"><span id="famL3"></span><select id="fam3"></select></label>
+        <p class="small" style="margin:0;color:var(--basil)" id="famSave"></p>
+        <button class="btn-primary btn-block" id="famAdd">Add family deal · <span class="num" id="famPrice"></span></button>
       </div>
     </div>
 
-    <div class="card">
-      <h2>Add your toppings</h2>
-      <p class="muted small" style="margin-top:0">Tap to add or remove. Prices are per topping.</p>
-      <div id="extras" class="stack"></div>
-    </div>
-
-    <div class="card stack">
-      <label class="field"><span>Note for this pizza (optional)</span>
-        <input id="pizzaNote" maxlength="200" placeholder="e.g. well done, cut in 8 slices">
-      </label>
-      <div class="row between">
-        <div class="stepper" role="group" aria-label="Quantity">
-          <button type="button" id="qtyMinus" aria-label="Fewer">−</button>
-          <output id="qty">1</output>
-          <button type="button" id="qtyPlus" aria-label="More">+</button>
-        </div>
-        <button class="btn-primary" id="addBtn">Add to order · <span class="num" id="pizzaPrice"></span></button>
-      </div>
-    </div>
+    <!-- BEVERAGES -->
+    <div id="panel-drinks" class="stack hidden" role="tabpanel"></div>
 
     <div class="card" id="cartCard">
       <h2>Your order</h2>
-      <div id="cart"><p class="muted">No pizzas yet. Build one above.</p></div>
+      <div id="cart"></div>
       <label class="field" style="margin-top:12px"><span>Note for the kitchen (optional)</span>
         <textarea id="orderNote" maxlength="300" placeholder="Allergies, timing…"></textarea>
       </label>
@@ -76,18 +113,27 @@
 
 <div class="sticky-bar hidden" id="bar">
   <div>
-    <div class="small muted" id="barCount">0 pizzas</div>
+    <div class="small muted" id="barCount">0 items</div>
     <div class="total num" id="barTotal">0 lei</div>
   </div>
   <div class="spacer" style="flex:1"></div>
   <button class="btn-primary" id="sendBtn" disabled>Send to kitchen</button>
 </div>
 
+<div id="addedToast" class="added-toast hidden" role="status"></div>
+
+<dialog id="jokeDialog" class="joke">
+  <div class="joke-emoji" aria-hidden="true">🐄</div>
+  <h2>Whoa there!</h2>
+  <p id="jokeText"></p>
+  <form method="dialog"><button class="btn-primary btn-block" autofocus>Fine, I'll have a pizza 🍕</button></form>
+</dialog>
+
 <script>
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const TABLE = params.get('table'), TOKEN = params.get('t');
-const cartKey = `cart:${TABLE}`, orderKey = `order:${TABLE}`;
+const cartKey = `cart:${TABLE}`, orderKey = `order:${TABLE}`, tabKey = `tab:${TABLE}`;
 let menu = null, qty = 1, cart = [], source = null;
 
 const store = {
@@ -96,6 +142,9 @@ const store = {
 };
 const fmt = (n) => `${Number(n).toFixed(Number(n) % 1 ? 2 : 0)} ${menu?.currency || 'lei'}`;
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const ingById = (id) => menu.ingredients.find((i) => i.id === id);
+const pizzaById = (id) => menu.pizzas.find((p) => p.id === id);
+const sizeById = (id) => menu.sizes.find((s) => s.id === id);
 
 async function load() {
   if (!TABLE || !TOKEN) return showLoadError('Please scan the QR code on your table to order.');
@@ -113,17 +162,32 @@ async function load() {
   $('baseDesc').textContent = menu.baseDescription;
   $('basePrice').textContent = fmt(menu.basePrice);
   renderExtras();
+  renderPizzas();
+  renderFamily();
+  renderDrinks();
 
-  // keep only cart items whose toppings still exist
-  const ids = new Set(menu.ingredients.map((i) => i.id));
-  cart = (store.get(cartKey) || []).filter((p) => p.extras.every((id) => ids.has(id)));
+  cart = (store.get(cartKey) || []).filter(isStillValid);
 
+  // Scanning the QR always lands on the menu. An order already sent shows as a small strip on top.
+  showMenu();
   const active = store.get(orderKey, localStorage);
-  if (active) track(active.id, active.key); else showBuilder();
+  if (active) follow(active.id, active.key);
 }
 
 function showLoadError(msg) { $('loadError').textContent = msg; $('loadError').classList.remove('hidden'); }
 
+// ---------- tabs ----------
+function showTab(name) {
+  const tabs = ['custom', 'pizzas', 'family', 'drinks'];
+  if (name === 'family' && !menu.family) name = 'custom';
+  if (!tabs.includes(name)) name = 'custom';
+  document.querySelectorAll('.menu-tabs [role=tab]').forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === name));
+  for (const t of tabs) $(`panel-${t}`).classList.toggle('hidden', t !== name);
+  store.set(tabKey, name);
+}
+document.querySelectorAll('.menu-tabs [role=tab]').forEach((b) => (b.onclick = () => showTab(b.dataset.tab)));
+
+// ---------- your choice ----------
 function renderExtras() {
   const groups = {};
   for (const i of menu.ingredients) (groups[i.category] ||= []).push(i);
@@ -140,46 +204,151 @@ function renderExtras() {
   if (!menu.ingredients.length) box.append(el('p', { className: 'muted', textContent: 'No extra toppings available right now.' }));
   updatePrice();
 }
-
 const selected = () => [...document.querySelectorAll('#extras input:checked')].map((i) => i.value);
-const ingById = (id) => menu.ingredients.find((i) => i.id === id);
-const unitPrice = (extras) => menu.basePrice + extras.reduce((s, id) => s + (ingById(id)?.price || 0), 0);
-
 function updatePrice() {
   $('qty').textContent = qty;
-  $('pizzaPrice').textContent = fmt(unitPrice(selected()) * qty);
+  $('pizzaPrice').textContent = fmt(unitPrice({ kind: 'custom', extras: selected() }) * qty);
 }
-
 $('qtyMinus').onclick = () => { qty = Math.max(1, qty - 1); updatePrice(); };
 $('qtyPlus').onclick = () => { qty = Math.min(10, qty + 1); updatePrice(); };
 $('addBtn').onclick = () => {
-  cart.push({ extras: selected(), qty, note: $('pizzaNote').value.trim() });
+  addToCart({ kind: 'custom', extras: selected(), qty, note: $('pizzaNote').value.trim() });
   document.querySelectorAll('#extras input:checked').forEach((i) => (i.checked = false));
   $('pizzaNote').value = ''; qty = 1; updatePrice();
-  renderCart();
-  $('cartCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
 };
 
-function describe(extras) {
-  return extras.length ? `${menu.baseName} + ${extras.map((id) => ingById(id)?.name).join(', ')}` : `${menu.baseName} (no extras)`;
+// ---------- pizzas ----------
+function photo(p) {
+  const placeholder = () => el('img', { src: '/logo.svg', alt: '', className: 'placeholder' });
+  if (!p.image) return el('div', { className: 'photo' }, placeholder());
+  const img = el('img', { src: p.image, alt: p.name, loading: 'lazy' });
+  img.onerror = () => img.replaceWith(placeholder()); // photo not uploaded yet
+  return el('div', { className: 'photo' }, img);
+}
+function renderPizzas() {
+  const grid = $('pizzaGrid'); grid.replaceChildren();
+  if (!menu.pizzas.length) grid.append(el('p', { className: 'muted', textContent: 'The pizza menu is empty right now.' }));
+  for (const p of menu.pizzas) {
+    const group = `size-${p.id}`;
+    const btn = el('button', { className: 'btn-primary btn-block' });
+    const sizes = el('div', { className: 'sizes', role: 'radiogroup', ariaLabel: `Size for ${p.name}` });
+    const refresh = () => {
+      const sid = sizes.querySelector('input:checked').value;
+      btn.textContent = `Add · ${fmt(p.price + sizeById(sid).extra)}`;
+    };
+    menu.sizes.forEach((s, i) => {
+      const input = el('input', { type: 'radio', name: group, value: s.id, checked: i === 0 });
+      input.onchange = refresh;
+      sizes.append(el('label', { className: 'size' }, input, el('span', {}, el('strong', { textContent: s.label }), el('small', { className: 'num', textContent: fmt(p.price + s.extra) }))));
+    });
+    btn.onclick = () => addToCart({ kind: 'menu', pizzaId: p.id, sizeId: sizes.querySelector('input:checked').value, qty: 1, note: '' });
+    refresh();
+    grid.append(el('article', { className: 'card pizza-card' }, photo(p),
+      el('h3', { textContent: p.name }), el('p', { className: 'muted small', textContent: p.description }), sizes, btn));
+  }
 }
 
+// ---------- family ----------
+function renderFamily() {
+  $('familyTabBtn').classList.toggle('hidden', !menu.family || menu.pizzas.length === 0);
+  if (!menu.family || !menu.pizzas.length) return;
+  const { normalSize: n, freeSize: f } = menu.family;
+  $('famDesc').textContent = `Pick 2 pizzas (${n.label}) and get a third pizza (${f.label}) free.`;
+  $('famL1').textContent = `Pizza 1 (${n.label})`;
+  $('famL2').textContent = `Pizza 2 (${n.label})`;
+  $('famL3').textContent = `Free pizza (${f.label})`;
+  for (const id of ['fam1', 'fam2', 'fam3']) {
+    $(id).replaceChildren(...menu.pizzas.map((p) => el('option', { value: p.id, textContent: id === 'fam3' ? p.name : `${p.name} · ${fmt(p.price + n.extra)}` })));
+    $(id).onchange = updateFamily;
+  }
+  updateFamily();
+}
+const famIds = () => [$('fam1').value, $('fam2').value, $('fam3').value];
+function updateFamily() {
+  const ids = famIds();
+  $('famPrice').textContent = fmt(unitPrice({ kind: 'family', pizzaIds: ids }));
+  $('famSave').textContent = `You save ${fmt(pizzaById(ids[2]).price + menu.family.freeSize.extra)}`;
+}
+$('famAdd').onclick = () => addToCart({ kind: 'family', pizzaIds: famIds(), qty: 1, note: '' });
+
+// ---------- beverages ----------
+const drinkById = (id) => menu.drinks.find((d) => d.id === id);
+function renderDrinks() {
+  const panel = $('panel-drinks'); panel.replaceChildren();
+  if (!menu.drinks.length) return panel.append(el('p', { className: 'muted', textContent: 'No drinks available right now.' }));
+  const groups = {};
+  for (const d of menu.drinks) (groups[d.category] ||= []).push(d);
+  for (const [cat, drinks] of Object.entries(groups)) {
+    const grid = el('div', { className: 'drink-grid' });
+    for (const d of drinks) {
+      const btn = el('button', { className: 'btn-primary btn-sm btn-block', textContent: `Add · ${fmt(d.price)}` });
+      btn.onclick = () => d.joke ? joke(d.joke) : addToCart({ kind: 'drink', drinkId: d.id, qty: 1, note: '' });
+      grid.append(el('article', { className: 'card drink-card' }, photo(d), el('h3', { textContent: d.name }), btn));
+    }
+    panel.append(el('section', {}, el('h2', { textContent: cat }), grid));
+  }
+}
+function joke(text) {
+  $('jokeText').textContent = text;
+  $('jokeDialog').showModal();
+}
+$('jokeDialog').addEventListener('click', (e) => { if (e.target === $('jokeDialog')) $('jokeDialog').close(); });
+
+// ---------- cart ----------
+function unitPrice(it) {
+  if (it.kind === 'drink') return drinkById(it.drinkId).price;
+  if (it.kind === 'menu') return pizzaById(it.pizzaId).price + sizeById(it.sizeId).extra;
+  if (it.kind === 'family') {
+    const [a, b] = it.pizzaIds.map(pizzaById);
+    return a.price + b.price + 2 * menu.family.normalSize.extra;
+  }
+  return menu.basePrice + it.extras.reduce((s, id) => s + (ingById(id)?.price || 0), 0);
+}
+function describe(it) {
+  if (it.kind === 'drink') return drinkById(it.drinkId).name;
+  if (it.kind === 'menu') return `${pizzaById(it.pizzaId).name} ${sizeById(it.sizeId).label}`;
+  if (it.kind === 'family') {
+    const [a, b, c] = it.pizzaIds.map((id) => pizzaById(id).name);
+    return `Family deal: ${a}, ${b} + ${c} (free)`;
+  }
+  return it.extras.length ? `Your choice: ${menu.baseName} + ${it.extras.map((id) => ingById(id)?.name).join(', ')}` : `Your choice: ${menu.baseName}`;
+}
+function isStillValid(it) {
+  if (it.kind === 'drink') return !!(drinkById(it.drinkId) && !drinkById(it.drinkId).joke);
+  if (it.kind === 'menu') return !!(pizzaById(it.pizzaId) && sizeById(it.sizeId));
+  if (it.kind === 'family') return !!(menu.family && it.pizzaIds?.length === 3 && it.pizzaIds.every(pizzaById));
+  return Array.isArray(it.extras) && it.extras.every(ingById);
+}
+const sameItem = (a, b) => !a.note && !b.note && a.kind === b.kind &&
+  JSON.stringify([a.drinkId, a.pizzaId, a.sizeId, a.pizzaIds, a.extras && [...a.extras].sort()]) ===
+  JSON.stringify([b.drinkId, b.pizzaId, b.sizeId, b.pizzaIds, b.extras && [...b.extras].sort()]);
+
+let toastTimer;
+function addToCart(item) {
+  const twin = cart.find((c) => sameItem(c, item));
+  if (twin) twin.qty = Math.min(10, twin.qty + item.qty); else cart.push(item);
+  renderCart();
+  const t = $('addedToast');
+  t.textContent = `Added: ${describe(item)}`;
+  t.classList.remove('hidden');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.add('hidden'), 1800);
+}
 function renderCart() {
   store.set(cartKey, cart);
   const box = $('cart'); box.replaceChildren();
-  if (!cart.length) box.append(el('p', { className: 'muted', textContent: 'No pizzas yet. Build one above.' }));
-  cart.forEach((p, idx) => {
-    const remove = el('button', { className: 'btn-sm btn-ghost btn-danger', textContent: 'Remove', ariaLabel: 'Remove pizza' });
+  if (!cart.length) box.append(el('p', { className: 'muted', textContent: 'Nothing here yet. Pick something from the menu above.' }));
+  cart.forEach((it, idx) => {
+    const remove = el('button', { className: 'btn-sm btn-ghost btn-danger', textContent: 'Remove', ariaLabel: `Remove ${describe(it)}` });
     remove.onclick = () => { cart.splice(idx, 1); renderCart(); };
-    const info = el('div', {}, el('div', {}, el('strong', { textContent: `${p.qty}× ` }), describe(p.extras)));
-    if (p.note) info.append(el('div', { className: 'small muted', textContent: `“${p.note}”` }));
+    const info = el('div', {}, el('div', {}, el('strong', { textContent: `${it.qty}× ` }), describe(it)));
+    if (it.note) info.append(el('div', { className: 'small muted', textContent: `“${it.note}”` }));
     box.append(el('div', { className: 'cart-item' }, info,
-      el('div', { style: 'text-align:right' }, el('div', { className: 'num', textContent: fmt(unitPrice(p.extras) * p.qty) }), remove)));
+      el('div', { style: 'text-align:right' }, el('div', { className: 'num', textContent: fmt(unitPrice(it) * it.qty) }), remove)));
   });
-  const total = cart.reduce((s, p) => s + unitPrice(p.extras) * p.qty, 0);
-  const count = cart.reduce((s, p) => s + p.qty, 0);
+  const total = cart.reduce((s, it) => s + unitPrice(it) * it.qty, 0);
+  const count = cart.reduce((s, it) => s + it.qty, 0);
   $('barTotal').textContent = fmt(total);
-  $('barCount').textContent = `${count} pizza${count === 1 ? '' : 's'}`;
+  $('barCount').textContent = `${count} item${count === 1 ? '' : 's'}`;
   $('sendBtn').disabled = !cart.length;
 }
 
@@ -189,13 +358,14 @@ $('sendBtn').onclick = async () => {
   try {
     const r = await fetch('/api/orders', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ table: TABLE, t: TOKEN, pizzas: cart, note: $('orderNote').value.trim() }),
+      body: JSON.stringify({ table: TABLE, t: TOKEN, items: cart, note: $('orderNote').value.trim() }),
     });
     const data = await r.json();
     if (!r.ok) throw new Error(data.error);
     cart = []; renderCart(); $('orderNote').value = '';
     store.set(orderKey, { id: data.id, key: data.key }, localStorage);
-    track(data.id, data.key);
+    follow(data.id, data.key);
+    showTracker();
   } catch (e) {
     $('sendError').textContent = e.message || 'Could not send the order. Please try again.';
     $('sendError').classList.remove('hidden');
@@ -203,13 +373,24 @@ $('sendBtn').onclick = async () => {
   } finally { btn.textContent = 'Send to kitchen'; }
 };
 
-function showBuilder() {
+// ---------- views ----------
+function showMenu() {
   $('tracker').classList.add('hidden');
-  $('builder').classList.remove('hidden');
+  $('menuView').classList.remove('hidden');
   $('bar').classList.remove('hidden');
+  showTab(store.get(tabKey) || 'custom');
   renderCart();
 }
+function showTracker() {
+  $('menuView').classList.add('hidden'); $('bar').classList.add('hidden'); $('activeBanner').classList.add('hidden');
+  $('tracker').classList.remove('hidden');
+  window.scrollTo(0, 0);
+}
+$('backBtn').onclick = () => { showMenu(); refreshBanner(); window.scrollTo(0, 0); };
+$('activeBanner').onclick = showTracker;
 
+// ---------- live order status ----------
+const LABEL = { new: 'Received', preparing: 'In the oven', ready: 'Ready', served: 'Served', cancelled: 'Cancelled' };
 const MESSAGES = {
   new: 'The kitchen has your order.',
   preparing: 'Your pizza is in the oven. 🔥',
@@ -217,32 +398,56 @@ const MESSAGES = {
   served: 'Enjoy your meal! Buon appetito.',
   cancelled: 'This order was cancelled. Please ask the staff.',
 };
-function track(id, key) {
-  $('builder').classList.add('hidden'); $('bar').classList.add('hidden');
-  $('tracker').classList.remove('hidden');
-  $('trkId').textContent = id;
+let lastStatus = null, leaving = false;
+addEventListener('pagehide', () => { leaving = true; source?.close(); });
+addEventListener('pageshow', (e) => {
+  leaving = false;
+  const active = e.persisted && menu && store.get(orderKey, localStorage);
+  if (active) follow(active.id, active.key); // page restored from the back/forward cache
+});
+function refreshBanner() {
+  const show = lastStatus && !$('menuView').classList.contains('hidden') && !['served', 'cancelled'].includes(lastStatus);
+  $('activeBanner').classList.toggle('hidden', !show);
+}
+function follow(id, key) {
   source?.close();
+  lastStatus = null;
+  $('trkId').textContent = id; $('banId').textContent = id;
   source = new EventSource(`/api/orders/${id}/stream?key=${encodeURIComponent(key)}`);
   source.addEventListener('status', (ev) => {
     const o = JSON.parse(ev.data);
-    const order = ['new', 'preparing', 'ready', 'served'];
-    const at = order.indexOf(o.status);
+    lastStatus = o.status;
+    const steps = ['new', 'preparing', 'ready', 'served'];
+    const at = steps.indexOf(o.status);
     for (const d of $('trkSteps').children) {
-      const i = order.indexOf(d.dataset.s);
+      const i = steps.indexOf(d.dataset.s);
       d.className = i < at ? 'done' : i === at ? 'current' : '';
     }
     $('trkMsg').textContent = MESSAGES[o.status];
+    $('banStatus').textContent = LABEL[o.status];
     $('trkTotal').textContent = fmt(o.total);
-    $('trkItems').replaceChildren(...o.pizzas.map((p) =>
-      el('div', { textContent: `${p.qty}× ${menu.baseName}${p.extras.length ? ' + ' + p.extras.map((e) => e.name).join(', ') : ''}` })));
-    if (o.status === 'served' || o.status === 'cancelled') source.close();
+    $('trkItems').replaceChildren(...o.items.map((it) =>
+      el('div', { textContent: `${it.qty}× ${it.title}${it.lines.length ? ' — ' + it.lines.join(', ') : ''}` })));
+    refreshBanner();
+    if (o.status === 'served' || o.status === 'cancelled') { source.close(); store.set(orderKey, null, localStorage); }
   });
-  source.onerror = () => {
-    // order no longer exists (e.g. server reset) -> back to the builder
-    if (source.readyState === EventSource.CLOSED) { store.set(orderKey, null, localStorage); showBuilder(); }
+  const es = source;
+  es.onerror = () => {
+    if (es.readyState !== EventSource.CLOSED) return; // the browser is already retrying
+    // The stream closes both when the order is gone (e.g. orders were reset) and when the page unloads,
+    // so ask the server before forgetting the order.
+    setTimeout(async () => {
+      if (leaving || source !== es) return;
+      try {
+        const r = await fetch(`/api/orders/${id}?key=${encodeURIComponent(key)}`);
+        if (r.status !== 404) return setTimeout(() => source === es && follow(id, key), 3000);
+      } catch { return setTimeout(() => source === es && follow(id, key), 3000); }
+      store.set(orderKey, null, localStorage);
+      lastStatus = null; refreshBanner();
+      if (!$('tracker').classList.contains('hidden')) showMenu();
+    }, 500);
   };
 }
-$('newOrderBtn').onclick = () => { source?.close(); store.set(orderKey, null, localStorage); showBuilder(); window.scrollTo(0, 0); };
 
 load();
 </script>

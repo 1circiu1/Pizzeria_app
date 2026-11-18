@@ -131,6 +131,62 @@ label.field > span { display: block; font-size: .875rem; color: var(--muted); ma
 .cart-item { display: flex; gap: 12px; justify-content: space-between; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--line); }
 .cart-item:first-child { border-top: 0; }
 
+/* ----- customer menu ----- */
+.menu-tabs {
+  display: flex; gap: 4px; padding: 4px; background: var(--surface-2); border-radius: 12px;
+  position: sticky; top: 64px; z-index: 5;
+}
+.menu-tabs { overflow-x: auto; scrollbar-width: none; }
+.menu-tabs button {
+  flex: 1 0 auto; border: 0; background: transparent; min-height: 40px; padding: 8px 6px;
+  font-weight: 600; font-size: .85rem; color: var(--muted); white-space: nowrap;
+}
+.menu-tabs button[aria-selected="true"] { background: var(--surface); color: var(--brand); box-shadow: var(--shadow); }
+.active-banner {
+  width: 100%; justify-content: space-between; background: var(--amber-soft); color: var(--amber); border-color: transparent;
+}
+.active-banner:hover { background: var(--amber-soft); filter: brightness(1.04); }
+.pizza-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+.pizza-card { display: flex; flex-direction: column; gap: 8px; }
+.pizza-card h3 { margin: 4px 0 0; font-size: 1.1rem; }
+.pizza-card p { margin: 0; flex: 1; }
+.photo {
+  aspect-ratio: 16 / 10; border-radius: 10px; overflow: hidden; background: var(--surface-2);
+  display: flex; align-items: center; justify-content: center;
+}
+.photo img { width: 100%; height: 100%; object-fit: cover; }
+.photo img.placeholder { width: 64px; height: 64px; opacity: .45; filter: grayscale(.3); }
+.sizes { display: grid; grid-template-columns: repeat(auto-fit, minmax(70px, 1fr)); gap: 6px; }
+.size { position: relative; }
+.size input { position: absolute; opacity: 0; pointer-events: none; }
+.size span {
+  display: flex; flex-direction: column; align-items: center; padding: 6px 4px; border: 1px solid var(--line);
+  border-radius: 10px; cursor: pointer; user-select: none; line-height: 1.2;
+}
+.size small { color: var(--muted); }
+.size input:checked + span { border-color: var(--brand); background: var(--brand-soft); color: var(--brand); }
+.size input:checked + span small { color: var(--brand); }
+.size input:focus-visible + span { outline: 2px solid var(--brand); outline-offset: 2px; }
+.drink-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.drink-card { display: flex; flex-direction: column; gap: 8px; padding: 12px; }
+.drink-card .photo { aspect-ratio: 5 / 6; }
+.drink-card h3 { margin: 0; font-size: .95rem; flex: 1; }
+dialog.joke {
+  border: 0; border-radius: 18px; padding: 24px; max-width: min(340px, calc(100% - 32px));
+  background: var(--surface); color: var(--text); text-align: center; box-shadow: 0 20px 60px rgba(0, 0, 0, .35);
+}
+dialog.joke::backdrop { background: rgba(20, 12, 8, .55); }
+dialog.joke p { font-size: 1.1rem; margin: 0 0 20px; }
+.joke-emoji { font-size: 56px; line-height: 1; margin-bottom: 8px; }
+dialog.joke[open] { animation: wobble .6s ease; }
+@keyframes wobble { 0% { transform: scale(.7) rotate(-6deg); } 50% { transform: scale(1.05) rotate(3deg); } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { dialog.joke[open] { animation: none; } }
+.added-toast {
+  position: fixed; left: 50%; bottom: 88px; transform: translateX(-50%); z-index: 20;
+  background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 999px; font-size: .9rem;
+  max-width: calc(100% - 32px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
 /* ----- order tracker ----- */
 .steps { display: flex; gap: 8px; margin: 12px 0; }
 .steps div { flex: 1; text-align: center; padding: 10px 4px; border-radius: 10px; background: var(--surface-2); color: var(--muted); font-size: .875rem; font-weight: 600; }
@@ -160,6 +216,8 @@ table.list { width: 100%; border-collapse: collapse; }
 table.list th, table.list td { text-align: left; padding: 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
 table.list th { font-size: .8rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
 table.list input { min-height: 36px; padding: 6px 8px; }
+table.list input:not([type=checkbox]) { min-width: 110px; }
+table.list input[type=number] { min-width: 70px; }
 .table-scroll { overflow-x: auto; }
 .qr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
 .qr-card { text-align: center; }

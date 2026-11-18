@@ -22,19 +22,26 @@ npm start
 
 Phones must be on the same Wi-Fi as the server. The QR codes use your computer's LAN IP, which the server prints at startup. If it picks the wrong IP, set the address in **Settings → Public address**. If Windows Firewall asks, allow Node on private networks.
 
-## Pricing
+## The customer menu
 
-- Base pizza (dough, tomato sauce, mozzarella): **10 lei**
-- Each topping adds its own price: pepperoni 5, onions 3, and so on. Prices are editable in **Menu & prices**.
-- The server always recalculates prices itself, so a customer can't change them.
+Scanning a table's QR code always opens the menu. It has three tabs:
+
+- **Your choice**: base pizza (dough, tomato sauce, mozzarella) for **10 lei**, plus toppings at their own prices (pepperoni 5, onions 3, and so on).
+- **Pizzas**: Patrick's Pizza, Margherita, Diavolo, Quattro Formaggi and more, each in **18" / 22" / 26"**. A pizza's price is its own price plus the size's extra cost.
+- **Family deal**: 2 pizzas in 22" plus a third pizza in 18" for free.
+- **Beverages**: coffee, cold drinks, lemonades and beers. Matcha can't be ordered: customers who try get a pop-up instead ("We don't serve herbivores"). Any drink can get its own joke pop-up in the admin panel. Drink photos go in `public/img/drinks/` as PNG files.
+
+All prices, sizes, pizzas, and the family deal are editable in **Admin → Menu & prices**. For pizza photos, copy PNG files into `public/img/`, named after the pizza (e.g. `margherita.png`, `patricks-pizza.png`). The full list is in `public/img/README.md`.
+
+The server always recalculates prices itself, so a customer can't change them.
 
 ## Features
 
 | Who | What |
 |---|---|
-| Customer (no login) | Topping picker grouped by category, quantity, per-pizza and order notes, cart, live order tracker (received → in the oven → ready → served) |
+| Customer (no login) | Menu with Your choice / Pizzas / Family deal tabs, sizes, notes, cart, live order tracker (received → in the oven → ready → served) |
 | Kitchen (admin login) | Live tickets with a sound alert, one-tap Start / Ready / Served, cancel |
-| Admin (login) | Today's orders, pizzas, revenue and top toppings; edit base price; add, edit, hide or delete toppings; add or rename tables; printable QR codes; rotate a table's code; change password; IoT device key |
+| Admin (login) | Today's orders, pizzas, revenue and most popular pizzas; **Reset orders** (deletes all orders, numbering restarts at #1); edit pizzas, sizes, family deal, base price and toppings; add or rename tables; printable QR codes; rotate a table's code; change password; IoT device key |
 | IoT device | ESP32 polls `/api/device/summary` with the `X-Device-Key` header. It beeps on each new order, and its LED stays on while orders are waiting |
 
 ## Security notes
